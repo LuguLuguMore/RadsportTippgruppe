@@ -18,6 +18,8 @@ INITIAL_SEED = {
         "grandTourBudget": 100,
         "grandTourMaxTransfers": 2,
         "seasonBudget": 100,
+        "seasonDeadline": "2027-03-06T09:00:00Z",
+        "seasonDeadlineTs": datetime(2027, 3, 6, 9, 0, 0, tzinfo=timezone.utc),
         "lastUpdated": datetime.now(timezone.utc).isoformat(),
     },
     "users": [

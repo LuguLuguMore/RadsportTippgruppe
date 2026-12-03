@@ -4,6 +4,7 @@ export const INITIAL_DEMO_DATA = {
     grandTourBudget: 100,
     grandTourMaxTransfers: 2,
     seasonBudget: 100,
+    seasonDeadline: '2027-03-06T09:00:00Z',
     lastUpdated: '2026-05-17T19:00:00Z',
   },
   users: [

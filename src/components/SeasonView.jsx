@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Award, Check, AlertCircle } from 'lucide-react';
+import { Award, Check, AlertCircle, Lock, Clock } from 'lucide-react';
 import { getRosterCost, scoreSeasonTeam } from '../lib/scoring';
 import { saveSeasonTeam } from '../lib/store';
 
 export default function SeasonView({ state, currentUser, ridersById }) {
   const { riders, seasonTeams, users, config } = state;
   const budget = config.seasonBudget || 100;
+  const deadlineIso = config.seasonDeadline || '2027-03-06T09:00:00Z';
+  const deadlineDate = new Date(deadlineIso);
+  const isLocked = Date.now() >= deadlineDate.getTime();
   const savedRoster = seasonTeams[currentUser.id] || [];
 
   const [draft, setDraft] = useState(savedRoster);
@@ -20,6 +23,7 @@ export default function SeasonView({ state, currentUser, ridersById }) {
   const currentCost = getRosterCost(draft, ridersById);
 
   const toggleRider = (id) => {
+    if (isLocked) return;
     setErrorMsg('');
     if (draft.includes(id)) {
       setDraft(draft.filter((r) => r !== id));
@@ -38,6 +42,10 @@ export default function SeasonView({ state, currentUser, ridersById }) {
   };
 
   const handleSave = async () => {
+    if (isLocked) {
+      setErrorMsg('Die Abgabefrist für die Jahreswertung ist abgelaufen.');
+      return;
+    }
     if (draft.length !== 7) {
       setErrorMsg('Bitte genau 7 Fahrer auswählen.');
       return;
@@ -79,6 +87,25 @@ export default function SeasonView({ state, currentUser, ridersById }) {
           </span>
         </div>
 
+        <div
+          className={`flex items-center gap-2 text-xs rounded-xl px-3 py-2 border ${
+            isLocked
+              ? 'bg-rose-500/10 border-rose-500/20 text-rose-300'
+              : 'bg-slate-950 border-slate-800 text-slate-300'
+          }`}
+        >
+          {isLocked ? (
+            <Lock className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+          ) : (
+            <Clock className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+          )}
+          <span>
+            {isLocked
+              ? 'Abgabefrist abgelaufen — das Jahresteam ist für 2027 fixiert.'
+              : `Abgabefrist: ${deadlineDate.toLocaleDateString('de-DE')}, ${deadlineDate.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr (Strade-Bianche-Start)`}
+          </span>
+        </div>
+
         <div className="max-h-96 overflow-y-auto space-y-1.5 pr-1">
           {sortedRiders.map((r) => {
             const selected = draft.includes(r.id);
@@ -86,8 +113,9 @@ export default function SeasonView({ state, currentUser, ridersById }) {
               <button
                 key={r.id}
                 type="button"
+                disabled={isLocked}
                 onClick={() => toggleRider(r.id)}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs border transition ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs border transition disabled:opacity-60 disabled:cursor-not-allowed ${
                   selected
                     ? 'bg-sky-500/15 border-sky-500/50 text-white'
                     : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
@@ -123,10 +151,10 @@ export default function SeasonView({ state, currentUser, ridersById }) {
         <button
           type="button"
           onClick={handleSave}
-          disabled={draft.length !== 7}
+          disabled={isLocked || draft.length !== 7}
           className="w-full bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-semibold py-2 rounded-lg text-sm transition"
         >
-          Jahresteam speichern
+          {isLocked ? 'Auswahl geschlossen' : 'Jahresteam speichern'}
         </button>
       </div>
 

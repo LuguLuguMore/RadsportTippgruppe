@@ -170,7 +170,10 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
             <span className="text-xs text-slate-400">UCI-Punkte</span>
           </div>
           <p className="text-xs text-slate-400 mb-4">
-            7 Fahrer · Budget {config.seasonBudget} · Höchste UCI-Gesamtpunkte gewinnen
+            7 Fahrer · Budget {config.seasonBudget} · Höchste UCI-Punkte gewinnen · Frist:{' '}
+            {config.seasonDeadline
+              ? new Date(config.seasonDeadline).toLocaleDateString('de-DE')
+              : '06.03.2027'}
           </p>
           <div className="space-y-2 flex-1">
             {seasonStandings.map((row, idx) => (
