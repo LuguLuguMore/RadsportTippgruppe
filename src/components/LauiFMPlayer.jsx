@@ -91,6 +91,9 @@ export default function LauiFMPlayer() {
   const [banner, setBanner] = useState(null);
 
   const audioRef = useRef(null);
+  const spotAudioRef = useRef(null);
+  const spotsRef = useRef([]);
+  const lastSpotIdxRef = useRef(-1);
   const queueRef = useRef([]);
   const posRef = useRef(0);
   const speakingRef = useRef(false);
@@ -151,10 +154,36 @@ export default function LauiFMPlayer() {
     playCurrentTrack(true);
   };
 
-  const triggerDutchAnnouncement = () => {
+  const loadSpots = async () => {
+    if (spotsRef.current.length) return spotsRef.current;
+    try {
+      const res = await fetch('./audio/nl_spots/spots.json', { cache: 'no-store' });
+      if (res.ok) {
+        spotsRef.current = await res.json();
+      }
+    } catch {
+      // fallback to inline DUTCH_SEGMENTS
+    }
+    return spotsRef.current;
+  };
+
+  const triggerDutchAnnouncement = async () => {
     if (speakingRef.current) return;
-    const seg = DUTCH_SEGMENTS[Math.floor(Math.random() * DUTCH_SEGMENTS.length)];
-    const line = seg.lines[Math.floor(Math.random() * seg.lines.length)];
+    const loadedSpots = await loadSpots();
+
+    let spotObj;
+    if (loadedSpots.length > 0) {
+      let idx = Math.floor(Math.random() * loadedSpots.length);
+      if (loadedSpots.length > 1 && idx === lastSpotIdxRef.current) {
+        idx = (idx + 1) % loadedSpots.length;
+      }
+      lastSpotIdxRef.current = idx;
+      spotObj = loadedSpots[idx];
+    } else {
+      const seg = DUTCH_SEGMENTS[Math.floor(Math.random() * DUTCH_SEGMENTS.length)];
+      const line = seg.lines[Math.floor(Math.random() * seg.lines.length)];
+      spotObj = { tag: seg.tag, color: seg.color, text: line, url: null };
+    }
 
     speakingRef.current = true;
     if (audioRef.current) {
@@ -162,11 +191,14 @@ export default function LauiFMPlayer() {
     }
     playStaticNoise(0.22);
     playSquelchBeep(1380, 0.08);
-    setBanner({ tag: seg.tag, color: seg.color, text: line });
+    setBanner({ tag: spotObj.tag, color: spotObj.color, text: spotObj.text });
     clearTimeout(bannerTimerRef.current);
-    bannerTimerRef.current = setTimeout(() => setBanner(null), 9500);
+    bannerTimerRef.current = setTimeout(() => setBanner(null), 10500);
 
+    let finished = false;
     const done = () => {
+      if (finished) return;
+      finished = true;
       speakingRef.current = false;
       playSquelchBeep(980, 0.07);
       if (audioRef.current) {
@@ -174,25 +206,37 @@ export default function LauiFMPlayer() {
       }
     };
 
+    if (spotObj.url) {
+      try {
+        if (!spotAudioRef.current) {
+          spotAudioRef.current = new Audio();
+        }
+        const sa = spotAudioRef.current;
+        sa.src = spotObj.url;
+        sa.volume = Math.min(1, volume + 0.25);
+        sa.onended = done;
+        sa.onerror = done;
+        await sa.play();
+        setTimeout(done, 15000);
+        return;
+      } catch {
+        // fall through to speechSynthesis
+      }
+    }
+
     if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(line);
+        const u = new SpeechSynthesisUtterance(spotObj.text);
         u.lang = 'nl-NL';
         u.rate = 1.04;
         const voices = window.speechSynthesis.getVoices();
         const nlVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('nl'));
         if (nlVoice) u.voice = nlVoice;
-        let finished = false;
-        const finishOnce = () => {
-          if (finished) return;
-          finished = true;
-          done();
-        };
-        u.onend = finishOnce;
-        u.onerror = finishOnce;
+        u.onend = done;
+        u.onerror = done;
         window.speechSynthesis.speak(u);
-        setTimeout(finishOnce, Math.max(4500, line.length * 85));
+        setTimeout(done, Math.max(4500, spotObj.text.length * 85));
         return;
       } catch {
         // fallback below
@@ -206,6 +250,7 @@ export default function LauiFMPlayer() {
       setEnabled(false);
       clearInterval(spotTimerRef.current);
       if (audioRef.current) audioRef.current.pause();
+      if (spotAudioRef.current) spotAudioRef.current.pause();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
       speakingRef.current = false;
       setTrackTitle('LAUI FM 104.8');
@@ -232,6 +277,7 @@ export default function LauiFMPlayer() {
       clearInterval(spotTimerRef.current);
       clearTimeout(bannerTimerRef.current);
       if (audioRef.current) audioRef.current.pause();
+      if (spotAudioRef.current) spotAudioRef.current.pause();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     };
   }, []);
