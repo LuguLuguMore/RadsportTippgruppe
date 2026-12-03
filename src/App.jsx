@@ -25,6 +25,7 @@ import GrandTourView from './components/GrandTourView';
 import SeasonView from './components/SeasonView';
 import FormView from './components/FormView';
 import AdminView from './components/AdminView';
+import LauiFMPlayer from './components/LauiFMPlayer';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Übersicht', icon: LayoutDashboard },
@@ -119,9 +120,11 @@ export default function App() {
       <header className="sticky top-0 z-20 bg-slate-950/90 backdrop-blur border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400">
-              <Bike className="w-5 h-5" />
-            </div>
+            <img
+              src="./assets/logo_crest.png"
+              alt="Laui Logo"
+              className="w-8 h-10 object-contain rounded"
+            />
             <span className="font-bold text-white text-sm sm:text-base">
               Radsport Tippgruppe
             </span>
@@ -148,8 +151,9 @@ export default function App() {
             })}
           </nav>
 
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-slate-400 hidden sm:inline">
+          <div className="flex items-center gap-2.5">
+            <LauiFMPlayer />
+            <span className="text-xs text-slate-400 hidden lg:inline">
               Angemeldet als{' '}
               <strong className="text-white">{currentUser.userName}</strong>
             </span>
