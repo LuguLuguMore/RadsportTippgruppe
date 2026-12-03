@@ -39,7 +39,10 @@ service cloud.firestore {
         && request.auth.uid == uid
         && !exists(/databases/$(database)/documents/authLinks/$(uid))
         && request.resource.data.role == get(/databases/$(database)/documents/users/$(request.resource.data.userId)).data.role
-        && get(/databases/$(database)/documents/users/$(request.resource.data.userId)).data.authUid == null;
+        && (
+          get(/databases/$(database)/documents/users/$(request.resource.data.userId)).data.authUid == null
+          || get(/databases/$(database)/documents/users/$(request.resource.data.userId)).data.authUid == request.auth.uid
+        );
       allow update, delete: if false;
     }
 
