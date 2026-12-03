@@ -1,0 +1,44 @@
+name: Crawl Results & Startlists
+
+on:
+  schedule:
+    # Runs Fridays (5) and Sundays (0) at 16, 17, 19, 20 UTC to cover
+    # 18:00 and 21:00 Europe/Berlin across both CET (UTC+1) and CEST (UTC+2).
+    - cron: '0 16,17,19,20 * * 0,5'
+  workflow_dispatch:
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check local Berlin time (18:xx or 21:xx on Fri/Sun)
+        id: timecheck
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> $GITHUB_OUTPUT
+          else
+            HOUR=$(TZ=Europe/Berlin date +%H)
+            if [ "$HOUR" = "18" ] || [ "$HOUR" = "21" ]; then
+              echo "run=true" >> $GITHUB_OUTPUT
+            else
+              echo "run=false" >> $GITHUB_OUTPUT
+            fi
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.timecheck.outputs.run == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.timecheck.outputs.run == 'true'
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        if: steps.timecheck.outputs.run == 'true'
+        run: pip install -r scraper/requirements.txt
+
+      - name: Run crawler
+        if: steps.timecheck.outputs.run == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: python scraper/crawl.py
