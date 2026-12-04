@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import {
   GoogleAuthProvider,
+  OAuthProvider,
   isSignInWithEmailLink,
   onAuthStateChanged,
   sendSignInLinkToEmail,
@@ -62,6 +63,19 @@ export async function signInWithGoogle() {
   const auth = getFirebaseAuth();
   if (!auth) throw new Error('Firebase ist nicht konfiguriert.');
   const provider = new GoogleAuthProvider();
+  const res = await signInWithPopup(auth, provider);
+  return res.user;
+}
+
+/**
+ * Signs in with Apple via Firebase Auth (requires Apple provider enabled in Firebase).
+ */
+export async function signInWithApple() {
+  const auth = getFirebaseAuth();
+  if (!auth) throw new Error('Firebase ist nicht konfiguriert.');
+  const provider = new OAuthProvider('apple.com');
+  provider.addScope('email');
+  provider.addScope('name');
   const res = await signInWithPopup(auth, provider);
   return res.user;
 }

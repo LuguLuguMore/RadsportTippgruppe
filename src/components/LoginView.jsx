@@ -12,6 +12,7 @@ import {
   loginWithInvite,
   logoutAll,
   sendMagicLink,
+  signInWithApple,
   signInWithGoogle,
 } from '../lib/store';
 import { isFirebaseConfigured } from '../lib/firebase';
@@ -33,6 +34,18 @@ export default function LoginView({ authUser, onLogin }) {
       await signInWithGoogle();
     } catch (err) {
       setError(err.message || 'Google-Anmeldung fehlgeschlagen.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleApple = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      await signInWithApple();
+    } catch (err) {
+      setError(err.message || 'Apple-Anmeldung fehlgeschlagen.');
     } finally {
       setLoading(false);
     }
@@ -105,6 +118,15 @@ export default function LoginView({ authUser, onLogin }) {
               className="w-full bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-950 font-semibold rounded-lg py-2.5 text-sm transition"
             >
               Mit Google anmelden
+            </button>
+
+            <button
+              type="button"
+              onClick={handleApple}
+              disabled={loading}
+              className="w-full bg-slate-950 hover:bg-slate-800 border border-slate-700 disabled:opacity-50 text-white font-semibold rounded-lg py-2.5 text-sm transition"
+            >
+              Mit Apple anmelden
             </button>
 
             <div className="relative flex py-1 items-center">
