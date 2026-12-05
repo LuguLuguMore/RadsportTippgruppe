@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Trophy, Check, Lock } from 'lucide-react';
 import { scoreMonumentEntry } from '../lib/scoring';
 import { saveMonumentPick } from '../lib/store';
+import { formatBerlinDateTime, hasRaceStarted } from '../lib/time';
 
 export default function MonumentsView({ state, currentUser, ridersById }) {
   const monuments = [...(state.monuments || [])].sort((a, b) =>
@@ -27,7 +28,8 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
 
   if (!monument) return null;
 
-  const isLocked = monument.status === 'finished';
+  const isStarted = hasRaceStarted(monument.startTime, monument.status);
+  const isLocked = isStarted;
   const startlistSet = new Set(monument.startlist || []);
   const startlistRiders = (monument.startlist || [])
     .map((id) => ridersById[id])
@@ -82,13 +84,21 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
               <Trophy className="w-4 h-4 text-amber-400" />
               Deine 2 Tipps
             </h3>
-            <span className="text-xs text-slate-400">{monument.date}</span>
+            <span className="text-xs text-slate-400">
+              {monument.startTime
+                ? `${formatBerlinDateTime(monument.startTime)} MEZ/MESZ`
+                : monument.date}
+            </span>
           </div>
 
           {isLocked ? (
             <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-sm text-slate-400 flex items-center gap-2">
               <Lock className="w-4 h-4 text-slate-500" />
-              <span>Dieses Monument ist bereits ausgewertet.</span>
+              <span>
+                {monument.status === 'finished'
+                  ? 'Dieses Monument ist bereits ausgewertet.'
+                  : 'Das Rennen hat begonnen — Tipps sind gesperrt.'}
+              </span>
             </div>
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
@@ -190,33 +200,42 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {raceStandings.map((row, idx) => (
-                  <tr key={row.user.id}>
-                    <td className="py-2.5 text-slate-500">{idx + 1}.</td>
-                    <td className="py-2.5 font-medium text-white">
-                      {row.user.userName}
-                    </td>
-                    {row.breakdown.map((b, i) => (
-                      <td key={i} className="py-2.5 text-slate-300">
-                        {b.riderId ? (
-                          <span>
-                            {ridersById[b.riderId]?.name || b.riderId}{' '}
-                            {monument.status === 'finished' && (
-                              <span className="text-xs text-slate-400">
-                                ({b.rawRank} → {b.points})
-                              </span>
-                            )}
-                          </span>
-                        ) : (
-                          <span className="text-slate-600">Kein Tipp</span>
-                        )}
+                {raceStandings.map((row, idx) => {
+                  const canSeePicks = isStarted || row.user.id === currentUser.id;
+                  return (
+                    <tr key={row.user.id}>
+                      <td className="py-2.5 text-slate-500">{idx + 1}.</td>
+                      <td className="py-2.5 font-medium text-white">
+                        {row.user.userName}
                       </td>
-                    ))}
-                    <td className="py-2.5 text-right font-semibold text-amber-400">
-                      {monument.status === 'finished' ? `${row.total} Pkt` : '—'}
-                    </td>
-                  </tr>
-                ))}
+                      {canSeePicks ? (
+                        row.breakdown.map((b, i) => (
+                          <td key={i} className="py-2.5 text-slate-300">
+                            {b.riderId ? (
+                              <span>
+                                {ridersById[b.riderId]?.name || b.riderId}{' '}
+                                {monument.status === 'finished' && (
+                                  <span className="text-xs text-slate-400">
+                                    ({b.rawRank} → {b.points})
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-slate-600">Kein Tipp</span>
+                            )}
+                          </td>
+                        ))
+                      ) : (
+                        <td colSpan={2} className="py-2.5 text-xs text-slate-500">
+                          🔒 Versteckt bis Rennstart
+                        </td>
+                      )}
+                      <td className="py-2.5 text-right font-semibold text-amber-400">
+                        {monument.status === 'finished' ? `${row.total} Pkt` : '—'}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -6,6 +6,7 @@ import {
   scoreSeasonTeam,
 } from '../lib/scoring';
 import FanZone3D from './FanZone3D';
+import { formatBerlinDate, formatBerlinDateTime } from '../lib/time';
 
 export default function DashboardView({ state, currentUser, ridersById, onNavigate }) {
   const { users, monuments, monumentPicks, grandTours, grandTourTeams, seasonTeams, config } = state;
@@ -73,10 +74,7 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
         <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
           <Clock className="w-4 h-4 text-amber-400" />
           <span>
-            Letztes Update:{' '}
-            {config.lastUpdated
-              ? new Date(config.lastUpdated).toLocaleString('de-DE')
-              : '—'}
+            Letztes Update: {formatBerlinDateTime(config.lastUpdated)}
           </span>
         </div>
       </div>
@@ -172,7 +170,7 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
           <p className="text-xs text-slate-400 mb-4">
             7 Fahrer · Budget {config.seasonBudget} · Höchste UCI-Punkte gewinnen · Frist:{' '}
             {config.seasonDeadline
-              ? new Date(config.seasonDeadline).toLocaleDateString('de-DE')
+              ? formatBerlinDate(config.seasonDeadline)
               : '06.03.2027'}
           </p>
           <div className="space-y-2 flex-1">

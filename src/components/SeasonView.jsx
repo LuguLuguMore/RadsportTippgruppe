@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Award, Check, AlertCircle, Lock, Clock } from 'lucide-react';
 import { getRosterCost, scoreSeasonTeam } from '../lib/scoring';
 import { saveSeasonTeam } from '../lib/store';
+import { formatBerlinDateTime, hasRaceStarted } from '../lib/time';
 
 export default function SeasonView({ state, currentUser, ridersById }) {
   const { riders, seasonTeams, users, config } = state;
   const budget = config.seasonBudget || 100;
   const deadlineIso = config.seasonDeadline || '2027-03-06T09:00:00Z';
-  const deadlineDate = new Date(deadlineIso);
-  const isLocked = Date.now() >= deadlineDate.getTime();
+  const isLocked = hasRaceStarted(deadlineIso);
   const savedRoster = seasonTeams[currentUser.id] || [];
 
   const [draft, setDraft] = useState(savedRoster);
@@ -102,7 +102,7 @@ export default function SeasonView({ state, currentUser, ridersById }) {
           <span>
             {isLocked
               ? 'Abgabefrist abgelaufen — das Jahresteam ist für 2027 fixiert.'
-              : `Abgabefrist: ${deadlineDate.toLocaleDateString('de-DE')}, ${deadlineDate.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr (Strade-Bianche-Start)`}
+              : `Abgabefrist: ${formatBerlinDateTime(deadlineIso)} Uhr MEZ (Strade-Bianche-Start)`}
           </span>
         </div>
 
@@ -164,39 +164,46 @@ export default function SeasonView({ state, currentUser, ridersById }) {
           Jahreswertung – UCI-Punkte Stand
         </h3>
         <div className="space-y-3">
-          {standings.map((row, idx) => (
-            <div
-              key={row.user.id}
-              className="bg-slate-950 border border-slate-800 rounded-xl p-4"
-            >
-              <div className="flex items-center justify-between mb-2">
-                <div className="font-semibold text-white">
-                  <span className="text-slate-500 mr-2">{idx + 1}.</span>
-                  {row.user.userName}
+          {standings.map((row, idx) => {
+            const canSee = isLocked || row.user.id === currentUser.id;
+            return (
+              <div
+                key={row.user.id}
+                className="bg-slate-950 border border-slate-800 rounded-xl p-4"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <div className="font-semibold text-white">
+                    <span className="text-slate-500 mr-2">{idx + 1}.</span>
+                    {row.user.userName}
+                  </div>
+                  <div className="text-sm font-bold text-sky-400">
+                    {canSee ? `${row.totalUci.toLocaleString('de-DE')} UCI-Pkt` : '🔒 Versteckt'}
+                  </div>
                 </div>
-                <div className="text-sm font-bold text-sky-400">
-                  {row.totalUci.toLocaleString('de-DE')} UCI-Pkt
+                <div className="flex flex-wrap gap-1.5">
+                  {!canSee ? (
+                    <span className="text-xs text-slate-500">
+                      Kader erst ab Abgabefrist ({formatBerlinDateTime(deadlineIso)} Uhr) sichtbar
+                    </span>
+                  ) : row.roster.length === 0 ? (
+                    <span className="text-xs text-slate-500">Noch kein Kader gewählt</span>
+                  ) : (
+                    row.roster.map((id) => {
+                      const r = ridersById[id];
+                      return (
+                        <span
+                          key={id}
+                          className="text-[11px] bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded-md"
+                        >
+                          {r?.name || id} ({r?.uciPoints?.toLocaleString('de-DE') || 0})
+                        </span>
+                      );
+                    })
+                  )}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {row.roster.length === 0 ? (
-                  <span className="text-xs text-slate-500">Noch kein Kader gewählt</span>
-                ) : (
-                  row.roster.map((id) => {
-                    const r = ridersById[id];
-                    return (
-                      <span
-                        key={id}
-                        className="text-[11px] bg-slate-900 border border-slate-800 text-slate-300 px-2 py-0.5 rounded-md"
-                      >
-                        {r?.name || id} ({r?.uciPoints?.toLocaleString('de-DE') || 0})
-                      </span>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

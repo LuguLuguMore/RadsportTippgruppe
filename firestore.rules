@@ -26,12 +26,6 @@ service cloud.firestore {
       return hasLink() && myLink().userId == userId;
     }
 
-    function onlyTouchesOwnKey() {
-      return resource == null
-        ? request.resource.data.keys().hasOnly([myLink().userId])
-        : request.resource.data.diff(resource.data).affectedKeys().hasOnly([myLink().userId]);
-    }
-
     // Auth-to-player binding (prevents role escalation)
     match /authLinks/{uid} {
       allow read: if isSignedIn() && request.auth.uid == uid;
@@ -77,27 +71,40 @@ service cloud.firestore {
       );
     }
 
-    // Monument picks: each player can only write their own key and only before race finishes
-    match /monumentPicks/{monumentId} {
-      allow read: if isMember();
+    // Monument picks (docId = "{monumentId}__{userId}"):
+    // Anonymous to other users until race startTimeTs; locked after startTimeTs.
+    match /monumentPicks/{entryId} {
+      allow read: if isMember() && (
+        resource.data.userId == myLink().userId
+        || request.time >= get(/databases/$(database)/documents/monuments/$(resource.data.monumentId)).data.startTimeTs
+      );
       allow create, update: if isMember()
-        && onlyTouchesOwnKey()
-        && get(/databases/$(database)/documents/monuments/$(monumentId)).data.status != 'finished';
+        && entryId == request.resource.data.monumentId + '__' + myLink().userId
+        && request.resource.data.userId == myLink().userId
+        && request.time < get(/databases/$(database)/documents/monuments/$(request.resource.data.monumentId)).data.startTimeTs;
       allow delete: if isAdmin();
     }
 
-    // Grand Tour teams: each player can only write their own key
-    match /grandTourTeams/{tourId} {
-      allow read: if isMember();
+    // Grand Tour teams (docId = "{tourId}__{userId}"):
+    // Anonymous to other users until tour startTimeTs; editable for transfers until finished.
+    match /grandTourTeams/{entryId} {
+      allow read: if isMember() && (
+        resource.data.userId == myLink().userId
+        || request.time >= get(/databases/$(database)/documents/grandTours/$(resource.data.tourId)).data.startTimeTs
+      );
       allow create, update: if isMember()
-        && onlyTouchesOwnKey()
-        && get(/databases/$(database)/documents/grandTours/$(tourId)).data.status != 'finished';
+        && entryId == request.resource.data.tourId + '__' + myLink().userId
+        && request.resource.data.userId == myLink().userId
+        && get(/databases/$(database)/documents/grandTours/$(request.resource.data.tourId)).data.status != 'finished';
       allow delete: if isAdmin();
     }
 
-    // Season teams: each player can only write their own document before seasonDeadlineTs
+    // Season teams: anonymous to other users until seasonDeadlineTs; locked after seasonDeadlineTs.
     match /seasonTeams/{userId} {
-      allow read: if isMember();
+      allow read: if isOwner(userId) || (
+        isMember()
+        && request.time >= get(/databases/$(database)/documents/meta/config).data.seasonDeadlineTs
+      );
       allow create, update: if isOwner(userId)
         && request.time < get(/databases/$(database)/documents/meta/config).data.seasonDeadlineTs;
       allow delete: if isAdmin();

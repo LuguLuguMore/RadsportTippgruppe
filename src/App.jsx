@@ -72,7 +72,7 @@ export default function App() {
     }
     const unsub = subscribeAppState((nextState) => {
       setAppState(nextState);
-    });
+    }, currentUser);
     return unsub;
   }, [currentUser]);
 

@@ -4,8 +4,10 @@ import {
   getDoc,
   getDocs,
   onSnapshot,
+  query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import {
   GoogleAuthProvider,
@@ -226,8 +228,9 @@ export async function loginWithInvite(userName, inviteCode) {
 
 /**
  * Subscribes to the full group state.
+ * Respects per-user anonymity before race startTime / seasonDeadline.
  */
-export function subscribeAppState(onChange) {
+export function subscribeAppState(onChange, currentUser) {
   if (!isFirebaseConfigured) {
     onChange(loadDemoState());
     const handler = () => onChange(loadDemoState());
@@ -237,12 +240,35 @@ export function subscribeAppState(onChange) {
 
   const db = getDb();
   const state = structuredClone(INITIAL_DEMO_DATA);
+  state.monumentPicks = {};
+  state.grandTourTeams = {};
+  state.seasonTeams = {};
   const emit = () => onChange({ ...state });
+
+  const dynamicUnsubs = new Map();
+  const ensureListener = (key, createUnsub) => {
+    if (!dynamicUnsubs.has(key)) {
+      dynamicUnsubs.set(key, createUnsub());
+    }
+  };
 
   const unsubs = [
     onSnapshot(doc(db, 'meta', 'config'), (snap) => {
       if (snap.exists()) {
         state.config = { ...state.config, ...snap.data() };
+        const deadline = state.config.seasonDeadline;
+        if (deadline && Date.now() >= new Date(deadline).getTime()) {
+          ensureListener('season-all', () =>
+            onSnapshot(collection(db, 'seasonTeams'), (sSnap) => {
+              const sTeams = { ...state.seasonTeams };
+              sSnap.docs.forEach((d) => {
+                sTeams[d.id] = d.data().roster || [];
+              });
+              state.seasonTeams = sTeams;
+              emit();
+            })
+          );
+        }
         emit();
       }
     }),
@@ -259,42 +285,120 @@ export function subscribeAppState(onChange) {
     onSnapshot(collection(db, 'monuments'), (snap) => {
       if (!snap.empty) {
         state.monuments = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        for (const m of state.monuments) {
+          const started =
+            m.status === 'finished' ||
+            (m.startTime && Date.now() >= new Date(m.startTime).getTime());
+          if (started) {
+            ensureListener(`mon-${m.id}`, () =>
+              onSnapshot(
+                query(collection(db, 'monumentPicks'), where('monumentId', '==', m.id)),
+                (pSnap) => {
+                  const next = { ...(state.monumentPicks[m.id] || {}) };
+                  pSnap.docs.forEach((d) => {
+                    const data = d.data();
+                    if (data.userId) next[data.userId] = data.picks || [];
+                  });
+                  state.monumentPicks = { ...state.monumentPicks, [m.id]: next };
+                  emit();
+                }
+              )
+            );
+          }
+        }
         emit();
       }
-    }),
-    onSnapshot(collection(db, 'monumentPicks'), (snap) => {
-      const picks = {};
-      snap.docs.forEach((d) => {
-        picks[d.id] = d.data();
-      });
-      state.monumentPicks = picks;
-      emit();
     }),
     onSnapshot(collection(db, 'grandTours'), (snap) => {
       if (!snap.empty) {
         state.grandTours = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        for (const g of state.grandTours) {
+          const started =
+            g.status === 'active' ||
+            g.status === 'finished' ||
+            (g.startTime && Date.now() >= new Date(g.startTime).getTime());
+          if (started) {
+            ensureListener(`gt-${g.id}`, () =>
+              onSnapshot(
+                query(collection(db, 'grandTourTeams'), where('tourId', '==', g.id)),
+                (gSnap) => {
+                  const next = { ...(state.grandTourTeams[g.id] || {}) };
+                  gSnap.docs.forEach((d) => {
+                    const data = d.data();
+                    if (data.userId) {
+                      next[data.userId] = {
+                        roster: data.roster || [],
+                        transfers: data.transfers || [],
+                      };
+                    }
+                  });
+                  state.grandTourTeams = { ...state.grandTourTeams, [g.id]: next };
+                  emit();
+                }
+              )
+            );
+          }
+        }
         emit();
       }
     }),
-    onSnapshot(collection(db, 'grandTourTeams'), (snap) => {
-      const gtTeams = {};
-      snap.docs.forEach((d) => {
-        gtTeams[d.id] = d.data();
-      });
-      state.grandTourTeams = gtTeams;
-      emit();
-    }),
-    onSnapshot(collection(db, 'seasonTeams'), (snap) => {
-      const sTeams = {};
-      snap.docs.forEach((d) => {
-        sTeams[d.id] = d.data().roster || [];
-      });
-      state.seasonTeams = sTeams;
-      emit();
-    }),
   ];
 
-  return () => unsubs.forEach((u) => u());
+  if (currentUser?.id) {
+    unsubs.push(
+      onSnapshot(
+        query(collection(db, 'monumentPicks'), where('userId', '==', currentUser.id)),
+        (snap) => {
+          const updated = { ...state.monumentPicks };
+          snap.docs.forEach((d) => {
+            const data = d.data();
+            if (data.monumentId && data.userId) {
+              updated[data.monumentId] = {
+                ...(updated[data.monumentId] || {}),
+                [data.userId]: data.picks || [],
+              };
+            }
+          });
+          state.monumentPicks = updated;
+          emit();
+        }
+      ),
+      onSnapshot(
+        query(collection(db, 'grandTourTeams'), where('userId', '==', currentUser.id)),
+        (snap) => {
+          const updated = { ...state.grandTourTeams };
+          snap.docs.forEach((d) => {
+            const data = d.data();
+            if (data.tourId && data.userId) {
+              updated[data.tourId] = {
+                ...(updated[data.tourId] || {}),
+                [data.userId]: {
+                  roster: data.roster || [],
+                  transfers: data.transfers || [],
+                },
+              };
+            }
+          });
+          state.grandTourTeams = updated;
+          emit();
+        }
+      ),
+      onSnapshot(doc(db, 'seasonTeams', currentUser.id), (snap) => {
+        if (snap.exists()) {
+          state.seasonTeams = {
+            ...state.seasonTeams,
+            [currentUser.id]: snap.data().roster || [],
+          };
+          emit();
+        }
+      })
+    );
+  }
+
+  return () => {
+    unsubs.forEach((u) => u());
+    dynamicUnsubs.forEach((u) => u());
+  };
 }
 
 function notifyDemo() {
@@ -313,11 +417,12 @@ export async function saveMonumentPick(monumentId, userId, picks) {
     return;
   }
   const db = getDb();
-  await setDoc(
-    doc(db, 'monumentPicks', monumentId),
-    { [userId]: picks },
-    { merge: true }
-  );
+  await setDoc(doc(db, 'monumentPicks', `${monumentId}__${userId}`), {
+    monumentId,
+    userId,
+    picks,
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 export async function saveGrandTourTeam(tourId, userId, teamData) {
@@ -332,11 +437,13 @@ export async function saveGrandTourTeam(tourId, userId, teamData) {
     return;
   }
   const db = getDb();
-  await setDoc(
-    doc(db, 'grandTourTeams', tourId),
-    { [userId]: teamData },
-    { merge: true }
-  );
+  await setDoc(doc(db, 'grandTourTeams', `${tourId}__${userId}`), {
+    tourId,
+    userId,
+    roster: teamData.roster || [],
+    transfers: teamData.transfers || [],
+    updatedAt: new Date().toISOString(),
+  });
 }
 
 export async function saveSeasonTeam(userId, roster) {

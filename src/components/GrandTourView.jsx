@@ -6,6 +6,7 @@ import {
   scoreGrandTourTeam,
 } from '../lib/scoring';
 import { saveGrandTourTeam } from '../lib/store';
+import { formatBerlinDateTime, hasRaceStarted } from '../lib/time';
 
 export default function GrandTourView({ state, currentUser, ridersById }) {
   const { grandTours, grandTourTeams, users } = state;
@@ -124,6 +125,7 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
     setTimeout(() => setFeedback(''), 3000);
   };
 
+  const tourStarted = hasRaceStarted(tour.startTime, tour.status);
   const standings = users
     .map((u) => {
       const team = grandTourTeams[tour.id]?.[u.id];
@@ -334,23 +336,28 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
-                  {standings.map((row, idx) => (
-                    <tr key={row.user.id}>
-                      <td className="py-2.5 text-slate-500">{idx + 1}.</td>
-                      <td className="py-2.5 font-medium text-white">
-                        {row.user.userName}
-                      </td>
-                      <td className="py-2.5 text-right text-slate-300">
-                        {row.stagePoints}
-                      </td>
-                      <td className="py-2.5 text-right text-slate-300">
-                        {row.finalPoints}
-                      </td>
-                      <td className="py-2.5 text-right font-semibold text-emerald-400">
-                        {row.total} Pkt
-                      </td>
-                    </tr>
-                  ))}
+                  {standings.map((row, idx) => {
+                    const canSee = tourStarted || row.user.id === currentUser.id;
+                    return (
+                      <tr key={row.user.id}>
+                        <td className="py-2.5 text-slate-500">{idx + 1}.</td>
+                        <td className="py-2.5 font-medium text-white">
+                          {row.user.userName}
+                        </td>
+                        <td className="py-2.5 text-right text-slate-300">
+                          {canSee ? row.stagePoints : '—'}
+                        </td>
+                        <td className="py-2.5 text-right text-slate-300">
+                          {canSee ? row.finalPoints : '—'}
+                        </td>
+                        <td className="py-2.5 text-right font-semibold text-emerald-400">
+                          {canSee
+                            ? `${row.total} Pkt`
+                            : `🔒 Start ${formatBerlinDateTime(tour.startTime)}`}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
