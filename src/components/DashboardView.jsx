@@ -8,7 +8,7 @@ import {
 import FanZone3D from './FanZone3D';
 import { formatBerlinDate, formatBerlinDateTime } from '../lib/time';
 
-export default function DashboardView({ state, currentUser, ridersById, onNavigate }) {
+export default function DashboardView({ state, currentUser, ridersById, onNavigate, t }) {
   const { users, monuments, monumentPicks, grandTours, grandTourTeams, seasonTeams, config } = state;
 
   // 1. Monumente overall (sum across finished monuments, lowest wins)
@@ -68,18 +68,18 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
         <div>
           <h2 className="text-xl font-bold text-white">{config.groupName}</h2>
           <p className="text-sm text-slate-400">
-            {users.length} Teilnehmer · Automatische Resultate Fr & So (18:00 & 21:00)
+            {users.length} {t('participants')} · {t('autoUpdates')}
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2">
           <Clock className="w-4 h-4 text-amber-400" />
           <span>
-            Letztes Update: {formatBerlinDateTime(config.lastUpdated)}
+            {t('lastUpdate')}: {formatBerlinDateTime(config.lastUpdated)}
           </span>
         </div>
       </div>
 
-      <FanZone3D liveMood={liveMood} />
+      <FanZone3D liveMood={liveMood} t={t} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {/* Monumente Card */}
@@ -87,14 +87,14 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
               <Trophy className="w-5 h-5 text-amber-400" />
-              <h3 className="font-semibold text-white">Monumente & Klassiker</h3>
+              <h3 className="font-semibold text-white">{t('monumentsTitle')}</h3>
             </div>
             <span className="text-xs text-slate-400">
-              {finishedMonuments.length}/{monuments.length} gewertet
+              {finishedMonuments.length}/{monuments.length} {t('scoredCount')}
             </span>
           </div>
           <p className="text-xs text-slate-400 mb-4">
-            2 Tipps pro Rennen · Niedrigste Rangpunkte gewinnen (DNF/40+ = 40 Pkt)
+            {t('monumentsDesc')}
           </p>
           <div className="space-y-2 flex-1">
             {monumentStandings.map((row, idx) => (
@@ -114,7 +114,7 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
             onClick={() => onNavigate('monuments')}
             className="mt-4 w-full text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 rounded-lg transition"
           >
-            Zu den Monumenten →
+            {t('toMonuments')}
           </button>
         </div>
 
@@ -134,7 +134,7 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
             )}
           </div>
           <p className="text-xs text-slate-400 mb-4">
-            7 Fahrer · Budget {config.grandTourBudget} · 2 Transfers · Top 20 Etappe + Endwertung
+            {t('gtDesc', { budget: config.grandTourBudget })}
           </p>
           <div className="space-y-2 flex-1">
             {gtStandings.map((row, idx) => (
@@ -154,7 +154,7 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
             onClick={() => onNavigate('grandtour')}
             className="mt-4 w-full text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 rounded-lg transition"
           >
-            Zur Grand Tour →
+            {t('toGrandTour')}
           </button>
         </div>
 
@@ -163,15 +163,15 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
               <Award className="w-5 h-5 text-sky-400" />
-              <h3 className="font-semibold text-white">Jahreswertung</h3>
+              <h3 className="font-semibold text-white">{t('seasonTitle')}</h3>
             </div>
-            <span className="text-xs text-slate-400">UCI-Punkte</span>
+            <span className="text-xs text-slate-400">{t('uciPoints')}</span>
           </div>
           <p className="text-xs text-slate-400 mb-4">
-            7 Fahrer · Budget {config.seasonBudget} · Höchste UCI-Punkte gewinnen · Frist:{' '}
-            {config.seasonDeadline
-              ? formatBerlinDate(config.seasonDeadline)
-              : '06.03.2027'}
+            {t('seasonDesc', {
+              budget: config.seasonBudget,
+              date: config.seasonDeadline ? formatBerlinDate(config.seasonDeadline) : '06.03.2027',
+            })}
           </p>
           <div className="space-y-2 flex-1">
             {seasonStandings.map((row, idx) => (
@@ -193,7 +193,7 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
             onClick={() => onNavigate('season')}
             className="mt-4 w-full text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 py-2 rounded-lg transition"
           >
-            Zur Jahreswertung →
+            {t('toSeason')}
           </button>
         </div>
       </div>
@@ -201,8 +201,8 @@ export default function DashboardView({ state, currentUser, ridersById, onNaviga
       <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex items-start gap-3 text-xs text-slate-400">
         <Info className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
         <div>
-          <span className="font-semibold text-slate-200">Regel-Kurzüberblick:</span>{' '}
-          Bei den Monumenten zählen pro Rennen 2 Fahrer-Tipps; jeder Rang ab 40 sowie DNF/DNS/OTL/DSQ erhält exakt 40 Rangpunkte. Bei Grand Tours punkten die besten 20 jeder Etappe (30 bis 1 Pkt) sowie die Endwertung (Top 15 GC + Trikots).
+          <span className="font-semibold text-slate-200">{t('rulesSummaryTitle')}</span>{' '}
+          {t('rulesSummaryText')}
         </div>
       </div>
     </div>

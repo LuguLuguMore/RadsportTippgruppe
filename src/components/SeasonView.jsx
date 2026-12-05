@@ -4,7 +4,7 @@ import { getRosterCost, scoreSeasonTeam } from '../lib/scoring';
 import { saveSeasonTeam } from '../lib/store';
 import { formatBerlinDateTime, hasRaceStarted } from '../lib/time';
 
-export default function SeasonView({ state, currentUser, ridersById }) {
+export default function SeasonView({ state, currentUser, ridersById, t }) {
   const { riders, seasonTeams, users, config } = state;
   const budget = config.seasonBudget || 100;
   const deadlineIso = config.seasonDeadline || '2027-03-06T09:00:00Z';
@@ -74,7 +74,7 @@ export default function SeasonView({ state, currentUser, ridersById }) {
         <div className="flex items-center justify-between">
           <h3 className="font-semibold text-white flex items-center gap-2">
             <Award className="w-4 h-4 text-sky-400" />
-            Dein Jahresteam ({draft.length}/7)
+            {t('yourSeasonTeam')} ({draft.length}/7)
           </h3>
           <span
             className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
@@ -101,8 +101,8 @@ export default function SeasonView({ state, currentUser, ridersById }) {
           )}
           <span>
             {isLocked
-              ? 'Abgabefrist abgelaufen — das Jahresteam ist für 2027 fixiert.'
-              : `Abgabefrist: ${formatBerlinDateTime(deadlineIso)} Uhr MEZ (Strade-Bianche-Start)`}
+              ? t('deadlineExpired')
+              : `${t('deadlineLabel')}: ${formatBerlinDateTime(deadlineIso)} MEZ (Strade Bianche)`}
           </span>
         </div>
 
@@ -154,14 +154,14 @@ export default function SeasonView({ state, currentUser, ridersById }) {
           disabled={isLocked || draft.length !== 7}
           className="w-full bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-slate-950 font-semibold py-2 rounded-lg text-sm transition"
         >
-          {isLocked ? 'Auswahl geschlossen' : 'Jahresteam speichern'}
+          {isLocked ? t('selectionClosed') : t('saveSeasonTeam')}
         </button>
       </div>
 
       {/* Leaderboard */}
       <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
         <h3 className="font-semibold text-white mb-4">
-          Jahreswertung – UCI-Punkte Stand
+          {t('seasonStandingTitle')}
         </h3>
         <div className="space-y-3">
           {standings.map((row, idx) => {
@@ -183,19 +183,19 @@ export default function SeasonView({ state, currentUser, ridersById }) {
                     {canSee ? (
                       `${row.totalUci.toLocaleString('de-DE')} UCI-Pkt`
                     ) : hasSubmitted ? (
-                      <span className="text-xs text-emerald-400">✓ Kader gewählt</span>
+                      <span className="text-xs text-emerald-400">{t('rosterChosen')}</span>
                     ) : (
-                      <span className="text-xs text-slate-500">⏳ Noch offen</span>
+                      <span className="text-xs text-slate-500">{t('stillOpen')}</span>
                     )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {!canSee ? (
                     <span className="text-xs text-slate-500">
-                      Kader erst ab Abgabefrist ({formatBerlinDateTime(deadlineIso)} Uhr) sichtbar
+                      {t('rosterHiddenUntil', { date: formatBerlinDateTime(deadlineIso) })}
                     </span>
                   ) : row.roster.length === 0 ? (
-                    <span className="text-xs text-slate-500">Noch kein Kader gewählt</span>
+                    <span className="text-xs text-slate-500">{t('noRosterYet')}</span>
                   ) : (
                     row.roster.map((id) => {
                       const r = ridersById[id];

@@ -18,6 +18,7 @@ import {
   subscribeAuthState,
 } from './lib/store';
 import { isFirebaseConfigured } from './lib/firebase';
+import { createTranslator, getSavedLang, saveLang } from './lib/i18n';
 import LoginView from './components/LoginView';
 import DashboardView from './components/DashboardView';
 import MonumentsView from './components/MonumentsView';
@@ -28,12 +29,12 @@ import AdminView from './components/AdminView';
 import LauiFMPlayer from './components/LauiFMPlayer';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Übersicht', icon: LayoutDashboard },
-  { id: 'monuments', label: 'Monumente', icon: Trophy },
-  { id: 'grandtour', label: 'Grand Tours', icon: Mountain },
-  { id: 'season', label: 'Jahreswertung', icon: Award },
-  { id: 'form', label: 'Fahrer-Form', icon: Activity },
-  { id: 'admin', label: 'Admin', icon: Shield, adminOnly: true },
+  { id: 'dashboard', labelKey: 'navDashboard', icon: LayoutDashboard },
+  { id: 'monuments', labelKey: 'navMonuments', icon: Trophy },
+  { id: 'grandtour', labelKey: 'navGrandTour', icon: Mountain },
+  { id: 'season', labelKey: 'navSeason', icon: Award },
+  { id: 'form', labelKey: 'navForm', icon: Activity },
+  { id: 'admin', labelKey: 'navAdmin', icon: Shield, adminOnly: true },
 ];
 
 export default function App() {
@@ -44,6 +45,13 @@ export default function App() {
   );
   const [appState, setAppState] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [lang, setLang] = useState(() => getSavedLang());
+  const t = useMemo(() => createTranslator(lang), [lang]);
+
+  const toggleLang = (next) => {
+    setLang(next);
+    saveLang(next);
+  };
 
   useEffect(() => {
     if (!isFirebaseConfigured) return undefined;
@@ -94,7 +102,15 @@ export default function App() {
   }
 
   if (!currentUser) {
-    return <LoginView authUser={authUser} onLogin={setCurrentUser} />;
+    return (
+      <LoginView
+        authUser={authUser}
+        onLogin={setCurrentUser}
+        lang={lang}
+        onChangeLang={toggleLang}
+        t={t}
+      />
+    );
   }
 
   if (!appState) {
@@ -145,16 +161,36 @@ export default function App() {
                   }`}
                 >
                   <Icon className="w-4 h-4" />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </button>
               );
             })}
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => toggleLang('de')}
+                className={`px-2 py-1 rounded-md transition ${
+                  lang === 'de' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                DE
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleLang('nl')}
+                className={`px-2 py-1 rounded-md transition ${
+                  lang === 'nl' ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                NL
+              </button>
+            </div>
             <LauiFMPlayer />
             <span className="text-xs text-slate-400 hidden lg:inline">
-              Angemeldet als{' '}
+              {t('loggedInAs')}{' '}
               <strong className="text-white">{currentUser.userName}</strong>
             </span>
             <button
@@ -162,7 +198,7 @@ export default function App() {
               className="flex items-center gap-1.5 text-xs bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 px-2.5 py-1.5 rounded-lg transition"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Logout</span>
+              <span>{t('logout')}</span>
             </button>
           </div>
         </div>
@@ -197,6 +233,7 @@ export default function App() {
             currentUser={currentUser}
             ridersById={ridersById}
             onNavigate={setActiveTab}
+            t={t}
           />
         )}
         {activeTab === 'monuments' && (
@@ -204,6 +241,7 @@ export default function App() {
             state={appState}
             currentUser={currentUser}
             ridersById={ridersById}
+            t={t}
           />
         )}
         {activeTab === 'grandtour' && (
@@ -211,6 +249,7 @@ export default function App() {
             state={appState}
             currentUser={currentUser}
             ridersById={ridersById}
+            t={t}
           />
         )}
         {activeTab === 'season' && (
@@ -218,6 +257,7 @@ export default function App() {
             state={appState}
             currentUser={currentUser}
             ridersById={ridersById}
+            t={t}
           />
         )}
         {activeTab === 'form' && (

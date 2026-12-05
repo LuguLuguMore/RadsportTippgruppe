@@ -4,7 +4,7 @@ import { scoreMonumentEntry } from '../lib/scoring';
 import { saveMonumentPick } from '../lib/store';
 import { formatBerlinDateTime, hasRaceStarted } from '../lib/time';
 
-export default function MonumentsView({ state, currentUser, ridersById }) {
+export default function MonumentsView({ state, currentUser, ridersById, t }) {
   const monuments = [...(state.monuments || [])].sort((a, b) =>
     (a.date || '').localeCompare(b.date || '')
   );
@@ -82,7 +82,7 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-semibold text-white flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-400" />
-              Deine 2 Tipps
+              {t('your2Picks')}
             </h3>
             <span className="text-xs text-slate-400">
               {monument.startTime
@@ -96,23 +96,23 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
               <Lock className="w-4 h-4 text-slate-500" />
               <span>
                 {monument.status === 'finished'
-                  ? 'Dieses Monument ist bereits ausgewertet.'
-                  : 'Das Rennen hat begonnen — Tipps sind gesperrt.'}
+                  ? t('raceFinished')
+                  : t('raceStartedLocked')}
               </span>
             </div>
           ) : (
             <form onSubmit={handleSave} className="space-y-4">
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Tipp 1</label>
+                <label className="block text-xs text-slate-400 mb-1">{t('pick1')}</label>
                 <select
                   value={pick1}
                   onChange={(e) => setPick1(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white"
                   required
                 >
-                  <option value="">Fahrer wählen...</option>
+                  <option value="">{t('chooseRider')}</option>
                   {startlistRiders.length > 0 && (
-                    <optgroup label="Auf der Startliste">
+                    <optgroup label={t('onStartlist')}>
                       {startlistRiders.map((r) => (
                         <option key={r.id} value={r.id} disabled={r.id === pick2}>
                           {r.name} ({r.team})
@@ -121,7 +121,7 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                     </optgroup>
                   )}
                   {otherRiders.length > 0 && (
-                    <optgroup label="Weitere Fahrer">
+                    <optgroup label={t('moreRiders')}>
                       {otherRiders.map((r) => (
                         <option key={r.id} value={r.id} disabled={r.id === pick2}>
                           {r.name} ({r.team})
@@ -132,16 +132,16 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                 </select>
               </div>
               <div>
-                <label className="block text-xs text-slate-400 mb-1">Tipp 2</label>
+                <label className="block text-xs text-slate-400 mb-1">{t('pick2')}</label>
                 <select
                   value={pick2}
                   onChange={(e) => setPick2(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white"
                   required
                 >
-                  <option value="">Fahrer wählen...</option>
+                  <option value="">{t('chooseRider')}</option>
                   {startlistRiders.length > 0 && (
-                    <optgroup label="Auf der Startliste">
+                    <optgroup label={t('onStartlist')}>
                       {startlistRiders.map((r) => (
                         <option key={r.id} value={r.id} disabled={r.id === pick1}>
                           {r.name} ({r.team})
@@ -150,7 +150,7 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                     </optgroup>
                   )}
                   {otherRiders.length > 0 && (
-                    <optgroup label="Weitere Fahrer">
+                    <optgroup label={t('moreRiders')}>
                       {otherRiders.map((r) => (
                         <option key={r.id} value={r.id} disabled={r.id === pick1}>
                           {r.name} ({r.team})
@@ -165,7 +165,7 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                 disabled={!pick1 || !pick2 || pick1 === pick2}
                 className="w-full bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-semibold py-2 rounded-lg text-sm transition"
               >
-                Tipps speichern
+                {t('savePicks')}
               </button>
               {savedMsg && (
                 <div className="flex items-center gap-1.5 text-xs text-emerald-400">
@@ -181,10 +181,10 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
         <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold text-white">
-              Wertung: {monument.name}
+              {t('ranking')}: {monument.name}
             </h3>
             <span className="text-xs text-slate-400">
-              DNF / DNS / Rang ≥ 40 = 40 Pkt
+              DNF / DNS / ≥ 40 = 40 Pkt
             </span>
           </div>
 
@@ -193,10 +193,10 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
               <thead>
                 <tr className="text-xs text-slate-400 border-b border-slate-800">
                   <th className="pb-2">#</th>
-                  <th className="pb-2">Spieler</th>
-                  <th className="pb-2">Tipp 1</th>
-                  <th className="pb-2">Tipp 2</th>
-                  <th className="pb-2 text-right">Summe</th>
+                  <th className="pb-2">{t('player')}</th>
+                  <th className="pb-2">{t('pick1')}</th>
+                  <th className="pb-2">{t('pick2')}</th>
+                  <th className="pb-2 text-right">{t('sum')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -224,7 +224,7 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                                 )}
                               </span>
                             ) : (
-                              <span className="text-slate-600">Kein Tipp</span>
+                              <span className="text-slate-600">{t('noPick')}</span>
                             )}
                           </td>
                         ))
@@ -232,11 +232,11 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                         <td colSpan={2} className="py-2.5 text-xs">
                           {hasSubmitted ? (
                             <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                              ✓ Tipp abgegeben (versteckt)
+                              {t('submittedHidden')}
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-slate-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-full">
-                              ⏳ Noch offen
+                              {t('stillOpen')}
                             </span>
                           )}
                         </td>

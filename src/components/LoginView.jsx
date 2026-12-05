@@ -17,7 +17,7 @@ import {
 } from '../lib/store';
 import { isFirebaseConfigured } from '../lib/firebase';
 
-export default function LoginView({ authUser, onLogin }) {
+export default function LoginView({ authUser, onLogin, lang = 'de', onChangeLang, t }) {
   const [userName, setUserName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [email, setEmail] = useState('');
@@ -88,18 +88,42 @@ export default function LoginView({ authUser, onLogin }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-12">
       <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
-        <div className="flex items-center gap-3 mb-6">
-          <img
-            src="./assets/logo_crest.png"
-            alt="Laui Logo"
-            className="w-10 h-12 object-contain shrink-0"
-          />
-          <div>
-            <h1 className="text-xl font-bold text-white">Radsport Tippgruppe</h1>
-            <p className="text-sm text-slate-400">
-              Monumente · Grand Tours · Jahreswertung
-            </p>
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3">
+            <img
+              src="./assets/logo_crest.png"
+              alt="Laui Logo"
+              className="w-10 h-12 object-contain shrink-0"
+            />
+            <div>
+              <h1 className="text-xl font-bold text-white">{t ? t('appTitle') : 'Radsport Tippgruppe'}</h1>
+              <p className="text-sm text-slate-400">
+                {t ? t('appSubtitle') : 'Monumente · Grand Tours · Jahreswertung'}
+              </p>
+            </div>
           </div>
+          {onChangeLang && (
+            <div className="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-[11px] font-semibold shrink-0">
+              <button
+                type="button"
+                onClick={() => onChangeLang('de')}
+                className={`px-2 py-1 rounded-md transition ${
+                  lang === 'de' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                }`}
+              >
+                DE
+              </button>
+              <button
+                type="button"
+                onClick={() => onChangeLang('nl')}
+                className={`px-2 py-1 rounded-md transition ${
+                  lang === 'nl' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                }`}
+              >
+                NL
+              </button>
+            </div>
+          )}
         </div>
 
         {needsAuthStep ? (

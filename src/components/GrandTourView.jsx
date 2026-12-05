@@ -8,7 +8,7 @@ import {
 import { saveGrandTourTeam } from '../lib/store';
 import { formatBerlinDateTime, hasRaceStarted } from '../lib/time';
 
-export default function GrandTourView({ state, currentUser, ridersById }) {
+export default function GrandTourView({ state, currentUser, ridersById, t }) {
   const { grandTours, grandTourTeams, users } = state;
   const [selectedTourId, setSelectedTourId] = useState(
     () => grandTours.find((g) => g.status === 'active')?.id || grandTours[0]?.id
@@ -166,7 +166,7 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
           <div className="flex items-center justify-between">
             <h3 className="font-semibold text-white flex items-center gap-2">
               <Mountain className="w-4 h-4 text-emerald-400" />
-              Dein Kader ({activeRoster.length}/7)
+              {t('yourRoster')} ({activeRoster.length}/7)
             </h3>
             <span
               className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
@@ -183,14 +183,14 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
             <>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs text-slate-400">
-                  Wähle 7 Fahrer für die gesamte Rundfahrt.
+                  {t('choose7Riders')}
                 </p>
                 <button
                   type="button"
                   onClick={() => setShowAllRiders((v) => !v)}
                   className="text-[11px] text-emerald-400 hover:underline shrink-0"
                 >
-                  {showAllRiders ? 'Nur Startliste' : 'Alle Fahrer zeigen'}
+                  {showAllRiders ? t('onlyStartlist') : t('showAllRiders')}
                 </button>
               </div>
               <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
@@ -224,7 +224,7 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
                 disabled={draftRoster.length !== 7}
                 className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-semibold py-2 rounded-lg text-sm transition"
               >
-                7er-Kader speichern
+                {t('save7Roster')}
               </button>
             </>
           ) : (
@@ -322,17 +322,17 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
         <div className="lg:col-span-2 space-y-5">
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
             <h3 className="font-semibold text-white mb-4">
-              Gesamtwertung: {tour.name}
+              {t('overallStanding')}: {tour.name}
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="text-xs text-slate-400 border-b border-slate-800">
                     <th className="pb-2">#</th>
-                    <th className="pb-2">Spieler</th>
-                    <th className="pb-2 text-right">Etappen (Top 20)</th>
-                    <th className="pb-2 text-right">Endwertung</th>
-                    <th className="pb-2 text-right">Gesamt</th>
+                    <th className="pb-2">{t('player')}</th>
+                    <th className="pb-2 text-right">{t('stagesTop20')}</th>
+                    <th className="pb-2 text-right">{t('finalClass')}</th>
+                    <th className="pb-2 text-right">{t('total')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
@@ -357,9 +357,9 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
                           {canSee ? (
                             `${row.total} Pkt`
                           ) : hasSubmitted ? (
-                            <span className="text-xs text-emerald-400">✓ Kader gewählt</span>
+                            <span className="text-xs text-emerald-400">{t('rosterChosen')}</span>
                           ) : (
-                            <span className="text-xs text-slate-500">⏳ Noch offen</span>
+                            <span className="text-xs text-slate-500">{t('stillOpen')}</span>
                           )}
                         </td>
                       </tr>

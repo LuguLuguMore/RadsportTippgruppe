@@ -264,7 +264,7 @@ function findClipForMember(entry, clipName) {
   return entry.animations[0] || null;
 }
 
-export default function FanZone3D({ liveMood = 'neutral' }) {
+export default function FanZone3D({ liveMood = 'neutral', t }) {
   const containerRef = useRef(null);
   const crowdRefs = useRef([]);
   const [moodOverride, setMoodOverride] = useState('auto');
@@ -518,7 +518,7 @@ export default function FanZone3D({ liveMood = 'neutral' }) {
         <div className="flex flex-wrap items-center gap-2.5">
           <Sparkles className="w-4 h-4 text-amber-400" />
           <h3 className="text-sm font-semibold text-white">
-            3D Fan-Kurve · Radsportler & GRILLEN-Crew
+            {t ? t('fanZoneTitle') : '3D Fan-Kurve · Radsportler & GRILLEN-Crew'}
           </h3>
           <span
             className={`text-xs font-medium px-2.5 py-0.5 rounded-full border ${moodInfo.badge}`}
@@ -538,10 +538,10 @@ export default function FanZone3D({ liveMood = 'neutral' }) {
         <div className="flex flex-wrap items-center gap-1.5">
           {!collapsed &&
             [
-              { id: 'auto', label: 'Live-Stand' },
-              { id: 'winning', label: 'Gewinnen' },
-              { id: 'neutral', label: 'Mittelfeld' },
-              { id: 'losing', label: 'Verlieren' },
+              { id: 'auto', label: t ? t('liveStanding') : 'Live-Stand' },
+              { id: 'winning', label: t ? t('winning') : 'Gewinnen' },
+              { id: 'neutral', label: t ? t('neutral') : 'Mittelfeld' },
+              { id: 'losing', label: t ? t('losing') : 'Verlieren' },
             ].map((opt) => (
               <button
                 key={opt.id}
@@ -564,12 +564,12 @@ export default function FanZone3D({ liveMood = 'neutral' }) {
             {collapsed ? (
               <>
                 <Eye className="w-3.5 h-3.5" />
-                <span>Einblenden</span>
+                <span>{t ? t('show') : 'Einblenden'}</span>
               </>
             ) : (
               <>
                 <EyeOff className="w-3.5 h-3.5" />
-                <span>Ausblenden</span>
+                <span>{t ? t('hide') : 'Ausblenden'}</span>
               </>
             )}
           </button>

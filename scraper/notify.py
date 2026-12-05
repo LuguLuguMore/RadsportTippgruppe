@@ -295,8 +295,75 @@ def run_notifications(dry_run: bool = False) -> None:
         print(f"[INFO] Recorded {len(updates)} notification(s) in meta/notifications.")
 
 
+def build_newsletter_html() -> str:
+    return f"""
+    <div style="font-family: Arial, sans-serif; background:#0f172a; color:#f8fafc; padding:24px; border-radius:12px;">
+      <h2 style="color:#f59e0b; margin-top:0;">📰 Radsport Tippgruppe 2027 – Neuerungen / Nieuws!</h2>
+
+      <p><strong>🇩🇪 Deutsch – Was ist neu?</strong></p>
+      <ul style="line-height:1.6; color:#cbd5e1;">
+        <li><strong>Sprache DE / NL:</strong> Du kannst die App oben rechts jederzeit zwischen Deutsch und Niederländisch umschalten.</li>
+        <li><strong>Saison 2027 komplett bereit:</strong> Alle 5 Monumente plus <strong>Strade Bianche</strong> (Start 06.03.2027) &amp; <strong>Amstel Gold Race</strong> sowie alle 3 Grand Tours 2027.</li>
+        <li><strong>Jahreswertung-Frist:</strong> Abgabe für dein 7er-Jahresteam bis zum Strade-Bianche-Start (<strong>06.03.2027, 10:00 Uhr MEZ</strong>).</li>
+        <li><strong>Geheime Tipps:</strong> Man sieht, wer schon getippt hat – die Fahrer bleiben aber bis zum Rennstart versteckt.</li>
+        <li><strong>Fahrer-Form &amp; Extras:</strong> Neue Form-Charts (YTD UCI), <strong>LAUI FM 104.8</strong> Radio, animierte <strong>3D Fan-Kurve</strong> (Radsportler &amp; GRILLEN-Crew) und installierbare Handy-App (PWA).</li>
+      </ul>
+
+      <hr style="border:none; border-top:1px solid #1e293b; margin:18px 0;" />
+
+      <p><strong>🇳🇱 Nederlands – Wat is er nieuw?</strong></p>
+      <ul style="line-height:1.6; color:#cbd5e1;">
+        <li><strong>Taal NL / DE:</strong> Rechtsboven in de app kun je nu wisselen tussen Nederlands en Duits.</li>
+        <li><strong>Seizoen 2027 klaar:</strong> Alle 5 Monumenten plus <strong>Strade Bianche</strong> (start 06-03-2027) &amp; <strong>Amstel Gold Race</strong> en de 3 Grote Rondes van 2027.</li>
+        <li><strong>Deadline Jaarklassement:</strong> Kies je 7 renners vóór de start van Strade Bianche (<strong>06-03-2027, 10:00 uur</strong>).</li>
+        <li><strong>Geheime tips:</strong> Je ziet wie er al getipt heeft, maar de gekozen renners blijven geheim tot de start van de koers.</li>
+        <li><strong>Renner-Vorm &amp; Extra's:</strong> Nieuwe vormgrafieken (YTD UCI), <strong>LAUI FM 104.8</strong> radio, 3D Fan-Zone (Wielrenners &amp; GRILLEN-Crew) en installeerbaar als mobiele app (PWA).</li>
+      </ul>
+
+      <p style="margin-top:20px;">
+        <a href="{APP_URL}" style="display:inline-block; background:#f59e0b; color:#020617; font-weight:bold; padding:10px 18px; border-radius:8px; text-decoration:none;">
+          Jetzt reinschauen / Bekijk de app →
+        </a>
+      </p>
+    </div>
+    """
+
+
+def send_newsletter(dry_run: bool = False) -> None:
+    db = init_firestore()
+    if db is None:
+        print("[INFO] FIREBASE_SERVICE_ACCOUNT_JSON not set; skipping newsletter.")
+        return
+
+    users = [{"id": d.id, **(d.to_dict() or {})} for d in db.collection("users").stream()]
+    html = build_newsletter_html()
+    plain = (
+        "Radsport Tippgruppe 2027 – Neuerungen / Nieuws!\n"
+        "DE: Jetzt neu mit DE/NL-Umschalter, Strade Bianche & Amstel Gold Race, geheimen Tipps, Fahrer-Form Charts, LAUI FM und 3D Fan-Kurve.\n"
+        "NL: Nu nieuw met NL/DE-taalkeuze, Strade Bianche & Amstel Gold Race, geheime tips, renner-vorm grafieken, LAUI FM en 3D Fan-Zone.\n"
+        f"App: {APP_URL}"
+    )
+    sent_count = 0
+    for u in users:
+        email = u.get("email")
+        if email:
+            if send_email(
+                email,
+                "Neuerungen / Nieuws – Radsport Tippgruppe 2027 🚴‍♂️",
+                html,
+                plain,
+                dry_run=dry_run,
+            ):
+                sent_count += 1
+    print(f"[INFO] Newsletter processed for {sent_count} recipient(s).")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Radsport Tippgruppe Email Notifier")
     parser.add_argument("--dry-run", action="store_true", help="Print emails without sending")
+    parser.add_argument("--newsletter", action="store_true", help="Send bilingual DE+NL feature newsletter")
     args = parser.parse_args()
-    run_notifications(dry_run=args.dry_run)
+    if args.newsletter:
+        send_newsletter(dry_run=args.dry_run)
+    else:
+        run_notifications(dry_run=args.dry_run)

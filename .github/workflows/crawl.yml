@@ -6,6 +6,12 @@ on:
     # 18:00 and 21:00 Europe/Berlin across both CET (UTC+1) and CEST (UTC+2).
     - cron: '0 16,17,19,20 * * 0,5'
   workflow_dispatch:
+    inputs:
+      send_newsletter:
+        description: 'Bilingual DE+NL Newsletter mit Neuerungen an alle senden'
+        required: false
+        default: false
+        type: boolean
 
 jobs:
   crawl:
@@ -53,3 +59,14 @@ jobs:
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           SMTP_FROM: ${{ secrets.SMTP_FROM }}
         run: python scraper/notify.py
+
+      - name: Send DE+NL feature newsletter (manual trigger)
+        if: github.event_name == 'workflow_dispatch' && inputs.send_newsletter == true
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: python scraper/notify.py --newsletter
