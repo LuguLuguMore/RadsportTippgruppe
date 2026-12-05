@@ -62,16 +62,23 @@ def send_email(
     msg.add_alternative(html_body, subtype="html")
 
     context = ssl.create_default_context()
-    if port == 465:
-        with smtplib.SMTP_SSL(host, port, context=context, timeout=20) as server:
-            server.login(user, password)
-            server.send_message(msg)
-    else:
-        with smtplib.SMTP(host, port, timeout=20) as server:
-            server.starttls(context=context)
-            server.login(user, password)
-            server.send_message(msg)
-    return True
+    try:
+        if port == 465:
+            with smtplib.SMTP_SSL(host, port, context=context, timeout=20) as server:
+                server.ehlo()
+                server.login(user, password)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(host, port, timeout=20) as server:
+                server.ehlo()
+                server.starttls(context=context)
+                server.ehlo()
+                server.login(user, password)
+                server.send_message(msg)
+        return True
+    except Exception as exc:
+        print(f"[ERROR] SMTP send failed for {to_email} ({host}:{port}): {exc}")
+        return False
 
 
 def build_welcome_html(player_name: str) -> str:
