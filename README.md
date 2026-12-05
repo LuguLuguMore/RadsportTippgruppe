@@ -18,3 +18,11 @@ npm run dev
 2. Web-App registrieren und die Config-Werte in `.env` (für lokal, Vorlage `.env.example`) sowie als **GitHub Repository Secrets** (`VITE_FIREBASE_*`) hinterlegen.
 3. Für den automatischen Crawler (Freitag & Sonntag um 18:00 & 21:00 Uhr): in Firebase unter *Projekteinstellungen → Dienstkonten* einen neuen privaten Schlüssel generieren und das JSON als GitHub Secret `FIREBASE_SERVICE_ACCOUNT_JSON` speichern.
 4. In GitHub unter *Settings → Pages* als Source **GitHub Actions** auswählen.
+
+## E-Mail-Benachrichtigungen (Erinnerungen & Resultate)
+[notify.py](scraper/notify.py) läuft nach jedem Crawler-Durchlauf und verschickt automatisch Tipp-Erinnerungen (48h vor Rennstart) sowie Resultat-Mails an alle Spieler mit verknüpfter E-Mail-Adresse. Dafür folgende GitHub Repository Secrets anlegen (z. B. mit Gmail App-Passwort, GMX oder Brevo):
+- `SMTP_HOST` (z. B. `smtp.gmail.com`)
+- `SMTP_PORT` (z. B. `587`)
+- `SMTP_USER` (Absender-E-Mail)
+- `SMTP_PASSWORD` (App-Passwort)
+- `SMTP_FROM` (optional, falls abweichend von `SMTP_USER`)
