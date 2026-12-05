@@ -170,10 +170,10 @@ def run_notifications(dry_run: bool = False) -> None:
     updates: Dict[str, Any] = {}
 
     users = [
-        {"id": d.id, **d.data()} for d in db.collection("users").stream()
+        {"id": d.id, **(d.to_dict() or {})} for d in db.collection("users").stream()
     ]
     submissions = {
-        d.id: d.data() for d in db.collection("submissions").stream()
+        d.id: (d.to_dict() or {}) for d in db.collection("submissions").stream()
     }
     config_snap = db.collection("meta").document("config").get()
     config = config_snap.to_dict() if config_snap.exists else {}
@@ -231,7 +231,7 @@ def run_notifications(dry_run: bool = False) -> None:
 
     # 3. Reminders & Results for Monuments / Classics
     monuments = [
-        {"id": d.id, **d.data()} for d in db.collection("monuments").stream()
+        {"id": d.id, **(d.to_dict() or {})} for d in db.collection("monuments").stream()
     ]
     for m in monuments:
         m_id = m["id"]
