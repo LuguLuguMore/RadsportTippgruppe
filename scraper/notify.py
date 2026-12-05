@@ -1,11 +1,11 @@
 """
-Email notification service for Radsport Tippgruppe.
+Email notification service for Radsport Tippgruppe (Bilingual: Deutsch & Nederlands).
 Sends:
-  1. Tip reminders (~48h before race start / season deadline) to players who haven't tipped yet.
-  2. Race result summaries to all players once a Monument/Classic finishes.
+  1. Registration confirmation (Willkommen / Welkom) once a player links their account.
+  2. Tip reminders (~48h before race start / season deadline) to players who haven't tipped yet.
+  3. Race result summaries to all players once a Monument/Classic finishes.
 
-Uses standard Python smtplib (works with Gmail App Password, GMX, Brevo, Resend, etc.)
-and tracks sent notifications in Firestore `meta/notifications` to prevent duplicates.
+Uses standard Python smtplib and tracks sent notifications in Firestore `meta/notifications`.
 """
 
 import argparse
@@ -33,7 +33,13 @@ def format_berlin(iso_str: str) -> str:
         return iso_str
 
 
-def send_email(to_email: str, subject: str, html_body: str, text_body: str, dry_run: bool = False) -> bool:
+def send_email(
+    to_email: str,
+    subject: str,
+    html_body: str,
+    text_body: str,
+    dry_run: bool = False,
+) -> bool:
     host = os.environ.get("SMTP_HOST", "").strip()
     port = int(os.environ.get("SMTP_PORT", "587") or "587")
     user = os.environ.get("SMTP_USER", "").strip()
@@ -68,19 +74,52 @@ def send_email(to_email: str, subject: str, html_body: str, text_body: str, dry_
     return True
 
 
+def build_welcome_html(player_name: str) -> str:
+    return f"""
+    <div style="font-family: Arial, sans-serif; background:#0f172a; color:#f8fafc; padding:24px; border-radius:12px;">
+      <h2 style="color:#f59e0b; margin-top:0;">🚴‍♂️ Willkommen / Welkom, {player_name}!</h2>
+
+      <p><strong>🇩🇪 Deutsch:</strong><br/>
+      Deine Anmeldung in der <strong>Radsport Tippgruppe 2027</strong> war erfolgreich! Dein Konto ist jetzt verknüpft und du kannst deine Tipps für Monumente, Klassiker, Grand Tours und die Jahreswertung abgeben.</p>
+
+      <hr style="border:none; border-top:1px solid #1e293b; margin:16px 0;" />
+
+      <p><strong>🇳🇱 Nederlands:</strong><br/>
+      Je aanmelding bij de <strong>Radsport Tippgruppe 2027</strong> is gelukt! Je account is nu gekoppeld en je kunt direct je voorspellingen invullen voor de Monumenten, Klassiekers, Grote Rondes en het Jaarklassement.</p>
+
+      <p style="margin-top:20px;">
+        <a href="{APP_URL}" style="display:inline-block; background:#f59e0b; color:#020617; font-weight:bold; padding:10px 18px; border-radius:8px; text-decoration:none;">
+          Zur App / Naar de app →
+        </a>
+      </p>
+      <p style="font-size:12px; color:#94a3b8; margin-top:16px;">
+        Alle Tipps bleiben bis zum Rennstart geheim · Alle voorspellingen blijven geheim tot de start.
+      </p>
+    </div>
+    """
+
+
 def build_reminder_html(player_name: str, event_name: str, deadline_str: str) -> str:
     return f"""
     <div style="font-family: Arial, sans-serif; background:#0f172a; color:#f8fafc; padding:24px; border-radius:12px;">
-      <h2 style="color:#f59e0b; margin-top:0;">🚴‍♂️ Tipp-Erinnerung: {event_name}</h2>
-      <p>Hallo <strong>{player_name}</strong>,</p>
-      <p>dein Tipp für <strong>{event_name}</strong> fehlt noch! Die Abgabefrist läuft ab am:</p>
-      <p style="font-size:16px; font-weight:bold; color:#38bdf8;">{deadline_str}</p>
-      <p>
+      <h2 style="color:#f59e0b; margin-top:0;">⏰ Tipp-Erinnerung / Herinnering: {event_name}</h2>
+
+      <p><strong>🇩🇪 Deutsch:</strong><br/>
+      Hallo <strong>{player_name}</strong>, dein Tipp für <strong>{event_name}</strong> fehlt noch! Abgabefrist: <strong style="color:#38bdf8;">{deadline_str}</strong>.</p>
+
+      <hr style="border:none; border-top:1px solid #1e293b; margin:16px 0;" />
+
+      <p><strong>🇳🇱 Nederlands:</strong><br/>
+      Hoi <strong>{player_name}</strong>, je voorspelling voor <strong>{event_name}</strong> ontbreekt nog! Deadline: <strong style="color:#38bdf8;">{deadline_str}</strong>.</p>
+
+      <p style="margin-top:20px;">
         <a href="{APP_URL}" style="display:inline-block; background:#f59e0b; color:#020617; font-weight:bold; padding:10px 18px; border-radius:8px; text-decoration:none;">
-          Jetzt Tipp abgeben →
+          Jetzt tippen / Nu invullen →
         </a>
       </p>
-      <p style="font-size:12px; color:#94a3b8; margin-top:20px;">Alle Tipps bleiben bis zum Rennstart geheim.</p>
+      <p style="font-size:12px; color:#94a3b8; margin-top:16px;">
+        Alle Tipps bleiben bis zum Rennstart geheim · Alle voorspellingen blijven geheim tot de start.
+      </p>
     </div>
     """
 
@@ -94,21 +133,22 @@ def build_results_html(race_name: str, standings: List[Dict[str, Any]]) -> str:
     )
     return f"""
     <div style="font-family: Arial, sans-serif; background:#0f172a; color:#f8fafc; padding:24px; border-radius:12px;">
-      <h2 style="color:#10b981; margin-top:0;">🏆 Ergebnis: {race_name}</h2>
-      <p>Das Rennen ist ausgewertet! Hier ist der aktuelle Stand in eurer Tippgruppe (niedrigste Rangpunkte gewinnen):</p>
-      <table style="width:100%; border-collapse:collapse; background:#020617; border-radius:8px; overflow:hidden;">
+      <h2 style="color:#10b981; margin-top:0;">🏆 Ergebnis / Uitslag: {race_name}</h2>
+      <p><strong>🇩🇪</strong> Das Rennen ist ausgewertet (niedrigste Rangpunkte gewinnen).<br/>
+      <strong>🇳🇱</strong> De koers is verwerkt (laagste puntentotaal wint).</p>
+      <table style="width:100%; border-collapse:collapse; background:#020617; border-radius:8px; overflow:hidden; margin-top:12px;">
         <thead>
           <tr style="border-bottom:1px solid #1e293b; color:#94a3b8; font-size:12px;">
             <th style="padding:8px 10px; text-align:left;">#</th>
-            <th style="padding:8px 10px; text-align:left;">Spieler</th>
-            <th style="padding:8px 10px; text-align:right;">Punkte</th>
+            <th style="padding:8px 10px; text-align:left;">Spieler / Speler</th>
+            <th style="padding:8px 10px; text-align:right;">Punkte / Punten</th>
           </tr>
         </thead>
         <tbody>{rows}</tbody>
       </table>
       <p style="margin-top:18px;">
         <a href="{APP_URL}" style="display:inline-block; background:#10b981; color:#020617; font-weight:bold; padding:10px 18px; border-radius:8px; text-decoration:none;">
-          Details in der App ansehen →
+          Details ansehen / Bekijk details →
         </a>
       </p>
     </div>
@@ -138,7 +178,29 @@ def run_notifications(dry_run: bool = False) -> None:
     config_snap = db.collection("meta").document("config").get()
     config = config_snap.to_dict() if config_snap.exists else {}
 
-    # 1. Reminder for Season Championship deadline
+    # 1. Registration confirmation (Welcome email in DE + NL)
+    for u in users:
+        email = u.get("email")
+        if not (email and u.get("authUid")):
+            continue
+        w_key = f"welcomed_{u['id']}"
+        if sent_log.get(w_key):
+            continue
+        ok = send_email(
+            email,
+            "Anmeldung bestätigt / Aanmelding bevestigd – Radsport Tippgruppe",
+            build_welcome_html(u["userName"]),
+            (
+                f"DE: Willkommen {u['userName']}! Deine Anmeldung war erfolgreich.\n"
+                f"NL: Welkom {u['userName']}! Je aanmelding is gelukt.\n"
+                f"App: {APP_URL}"
+            ),
+            dry_run=dry_run,
+        )
+        if ok:
+            updates[w_key] = now.isoformat()
+
+    # 2. Reminder for Season Championship deadline
     season_dl = config.get("seasonDeadline")
     if season_dl:
         dl_dt = datetime.fromisoformat(season_dl.replace("Z", "+00:00"))
@@ -155,15 +217,19 @@ def run_notifications(dry_run: bool = False) -> None:
                     continue
                 ok = send_email(
                     email,
-                    "Erinnerung: Jahresteam-Abgabe bis Strade Bianche",
-                    build_reminder_html(u["userName"], "Jahreswertung 2027", dl_text),
-                    f"Hallo {u['userName']}, dein Jahresteam fehlt noch! Frist: {dl_text} -> {APP_URL}",
+                    "Erinnerung / Herinnering: Jahreswertung 2027 (Strade Bianche)",
+                    build_reminder_html(u["userName"], "Jahreswertung 2027 / Jaarklassement", dl_text),
+                    (
+                        f"DE: Hallo {u['userName']}, dein Jahresteam fehlt noch! Frist: {dl_text}\n"
+                        f"NL: Hoi {u['userName']}, je jaarteam ontbreekt nog! Deadline: {dl_text}\n"
+                        f"App: {APP_URL}"
+                    ),
                     dry_run=dry_run,
                 )
                 if ok:
                     updates[key] = now.isoformat()
 
-    # 2. Reminders & Results for Monuments / Classics
+    # 3. Reminders & Results for Monuments / Classics
     monuments = [
         {"id": d.id, **d.data()} for d in db.collection("monuments").stream()
     ]
@@ -185,9 +251,13 @@ def run_notifications(dry_run: bool = False) -> None:
                         continue
                     ok = send_email(
                         email,
-                        f"Erinnerung: Tipp für {m['name']} abgeben",
+                        f"Erinnerung / Herinnering: {m['name']}",
                         build_reminder_html(u["userName"], m["name"], start_text),
-                        f"Hallo {u['userName']}, dein Tipp für {m['name']} fehlt noch! Start: {start_text} -> {APP_URL}",
+                        (
+                            f"DE: Hallo {u['userName']}, dein Tipp für {m['name']} fehlt noch! Start: {start_text}\n"
+                            f"NL: Hoi {u['userName']}, je voorspelling voor {m['name']} ontbreekt nog! Start: {start_text}\n"
+                            f"App: {APP_URL}"
+                        ),
                         dry_run=dry_run,
                     )
                     if ok:
@@ -209,13 +279,13 @@ def run_notifications(dry_run: bool = False) -> None:
                 standings.sort(key=lambda x: x["points"])
 
                 html = build_results_html(m["name"], standings)
-                plain = f"Ergebnis {m['name']}:\n" + "\n".join(
+                plain = f"Ergebnis / Uitslag {m['name']}:\n" + "\n".join(
                     f"{i+1}. {r['name']}: {r['points']} Pkt" for i, r in enumerate(standings)
                 )
                 any_sent = False
                 for u in users:
                     if u.get("email"):
-                        if send_email(u["email"], f"Ergebnis: {m['name']}", html, plain, dry_run=dry_run):
+                        if send_email(u["email"], f"Ergebnis / Uitslag: {m['name']}", html, plain, dry_run=dry_run):
                             any_sent = True
                 if any_sent:
                     updates[res_key] = now.isoformat()
