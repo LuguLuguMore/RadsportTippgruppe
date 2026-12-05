@@ -243,6 +243,7 @@ export function subscribeAppState(onChange, currentUser) {
   state.monumentPicks = {};
   state.grandTourTeams = {};
   state.seasonTeams = {};
+  state.submissions = {};
   const emit = () => onChange({ ...state });
 
   const dynamicUnsubs = new Map();
@@ -274,6 +275,14 @@ export function subscribeAppState(onChange, currentUser) {
     }),
     onSnapshot(collection(db, 'users'), (snap) => {
       state.users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      emit();
+    }),
+    onSnapshot(collection(db, 'submissions'), (snap) => {
+      const subs = {};
+      snap.docs.forEach((d) => {
+        subs[d.id] = d.data();
+      });
+      state.submissions = subs;
       emit();
     }),
     onSnapshot(collection(db, 'riders'), (snap) => {
@@ -423,6 +432,11 @@ export async function saveMonumentPick(monumentId, userId, picks) {
     picks,
     updatedAt: new Date().toISOString(),
   });
+  await setDoc(
+    doc(db, 'submissions', userId),
+    { monuments: { [monumentId]: true } },
+    { merge: true }
+  );
 }
 
 export async function saveGrandTourTeam(tourId, userId, teamData) {
@@ -444,6 +458,11 @@ export async function saveGrandTourTeam(tourId, userId, teamData) {
     transfers: teamData.transfers || [],
     updatedAt: new Date().toISOString(),
   });
+  await setDoc(
+    doc(db, 'submissions', userId),
+    { grandTours: { [tourId]: (teamData.roster || []).length === 7 } },
+    { merge: true }
+  );
 }
 
 export async function saveSeasonTeam(userId, roster) {
@@ -456,6 +475,11 @@ export async function saveSeasonTeam(userId, roster) {
   }
   const db = getDb();
   await setDoc(doc(db, 'seasonTeams', userId), { roster });
+  await setDoc(
+    doc(db, 'submissions', userId),
+    { season: (roster || []).length === 7 },
+    { merge: true }
+  );
 }
 
 export async function createInvitedUser(userName, inviteCode, role = 'player') {

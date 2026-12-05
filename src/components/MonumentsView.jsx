@@ -202,6 +202,9 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
               <tbody className="divide-y divide-slate-800/70">
                 {raceStandings.map((row, idx) => {
                   const canSeePicks = isStarted || row.user.id === currentUser.id;
+                  const hasSubmitted =
+                    Boolean(state.submissions?.[row.user.id]?.monuments?.[monument.id]) ||
+                    (row.picks || []).length === 2;
                   return (
                     <tr key={row.user.id}>
                       <td className="py-2.5 text-slate-500">{idx + 1}.</td>
@@ -226,8 +229,16 @@ export default function MonumentsView({ state, currentUser, ridersById }) {
                           </td>
                         ))
                       ) : (
-                        <td colSpan={2} className="py-2.5 text-xs text-slate-500">
-                          🔒 Versteckt bis Rennstart
+                        <td colSpan={2} className="py-2.5 text-xs">
+                          {hasSubmitted ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                              ✓ Tipp abgegeben (versteckt)
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-slate-400 bg-slate-950 border border-slate-800 px-2 py-0.5 rounded-full">
+                              ⏳ Noch offen
+                            </span>
+                          )}
                         </td>
                       )}
                       <td className="py-2.5 text-right font-semibold text-amber-400">

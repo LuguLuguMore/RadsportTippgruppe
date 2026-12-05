@@ -338,6 +338,9 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
                 <tbody className="divide-y divide-slate-800/70">
                   {standings.map((row, idx) => {
                     const canSee = tourStarted || row.user.id === currentUser.id;
+                    const hasSubmitted =
+                      Boolean(state.submissions?.[row.user.id]?.grandTours?.[tour.id]) ||
+                      (row.team?.roster || []).length === 7;
                     return (
                       <tr key={row.user.id}>
                         <td className="py-2.5 text-slate-500">{idx + 1}.</td>
@@ -351,9 +354,13 @@ export default function GrandTourView({ state, currentUser, ridersById }) {
                           {canSee ? row.finalPoints : '—'}
                         </td>
                         <td className="py-2.5 text-right font-semibold text-emerald-400">
-                          {canSee
-                            ? `${row.total} Pkt`
-                            : `🔒 Start ${formatBerlinDateTime(tour.startTime)}`}
+                          {canSee ? (
+                            `${row.total} Pkt`
+                          ) : hasSubmitted ? (
+                            <span className="text-xs text-emerald-400">✓ Kader gewählt</span>
+                          ) : (
+                            <span className="text-xs text-slate-500">⏳ Noch offen</span>
+                          )}
                         </td>
                       </tr>
                     );

@@ -109,5 +109,12 @@ service cloud.firestore {
         && request.time < get(/databases/$(database)/documents/meta/config).data.seasonDeadlineTs;
       allow delete: if isAdmin();
     }
+
+    // Public-to-members submission flags (who has tipped, without revealing picks)
+    match /submissions/{userId} {
+      allow read: if isMember();
+      allow create, update: if isOwner(userId);
+      allow delete: if isAdmin();
+    }
   }
 }

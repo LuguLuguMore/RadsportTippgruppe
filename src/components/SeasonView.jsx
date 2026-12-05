@@ -166,6 +166,9 @@ export default function SeasonView({ state, currentUser, ridersById }) {
         <div className="space-y-3">
           {standings.map((row, idx) => {
             const canSee = isLocked || row.user.id === currentUser.id;
+            const hasSubmitted =
+              Boolean(state.submissions?.[row.user.id]?.season) ||
+              (row.roster || []).length === 7;
             return (
               <div
                 key={row.user.id}
@@ -177,7 +180,13 @@ export default function SeasonView({ state, currentUser, ridersById }) {
                     {row.user.userName}
                   </div>
                   <div className="text-sm font-bold text-sky-400">
-                    {canSee ? `${row.totalUci.toLocaleString('de-DE')} UCI-Pkt` : '🔒 Versteckt'}
+                    {canSee ? (
+                      `${row.totalUci.toLocaleString('de-DE')} UCI-Pkt`
+                    ) : hasSubmitted ? (
+                      <span className="text-xs text-emerald-400">✓ Kader gewählt</span>
+                    ) : (
+                      <span className="text-xs text-slate-500">⏳ Noch offen</span>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
